@@ -1,0 +1,14 @@
+{
+  "name": "Heating",
+  "short_name": "Heating",
+  "id": "/thermo_static/app.html",
+  "start_url": "/thermo_static/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f2ec",
+  "theme_color": "#f5f2ec",
+  "icons": [
+    { "src": "/thermo_static/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/thermo_static/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
