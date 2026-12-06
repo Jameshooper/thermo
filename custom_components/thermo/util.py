@@ -31,10 +31,16 @@ def wrapped_climates(hass: HomeAssistant) -> set[str]:
 
 
 def suggested_climates(hass: HomeAssistant) -> list[str]:
-    """The thermostats to suggest as rooms: every climate entity not wrapped by another."""
+    """The thermostats to suggest as rooms.
+
+    Every climate entity that reports a room temperature and is not wrapped by another.
+    Entities with no temperature reading, such as an IR remote's climate entity, are left
+    out; they can still be chosen by hand.
+    """
     wrapped = wrapped_climates(hass)
     return sorted(
         state.entity_id
         for state in hass.states.async_all("climate")
         if state.entity_id not in wrapped
+        and isinstance(state.attributes.get("current_temperature"), (int, float))
     )

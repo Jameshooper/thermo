@@ -17,8 +17,6 @@ web app for the phone.
   − / + control for the target (0.5° per tap, sent once you stop tapping), preset chips
   showing each preset's temperature (Eco 19°, Home 22°…), a window-open warning, a
   24-hour chart of room temperature against the target, and on / off.
-- **Heat pump / AC**: units that do more than heat get mode chips (Heat, Cool, Auto, Fan,
-  Dry) and fan speed chips.
 - Light and dark mode follow your Home Assistant theme. Finnish and English follow your
   Home Assistant language.
 
@@ -37,13 +35,12 @@ it can call only `climate.*` services on those thermostats.
    *Without HACS:* copy `custom_components/thermo` into `/config/custom_components/` and
    restart.
 2. Go to *Settings › Devices & services › Add integration › Thermo house heating*.
-3. Choose the rooms. The form suggests every thermostat **except** radiator valves that a
-   room thermostat (Better Thermostat) already drives. Setting those valves directly fights
-   the room thermostat. For this house that means:
+3. Choose the rooms. The form suggests every thermostat that reports a room temperature,
+   **except** radiator valves that a room thermostat (Better Thermostat) already drives.
+   Setting those valves directly fights the room thermostat. For this house that means:
    - `climate.alex_s_room_alexs_2` (Alex's Room)
    - `climate.amy_s_room_amys_room_2` (Amy's Room)
    - `climate.living_room_downstairs_living_area` (Downstairs living area: living room and kitchen valves)
-   - `climate.athom_rf_ir_remote_074c70_ac` (living room heat pump / AC over IR)
 4. Optionally choose `sensor.netatmo_outdoor_temperature` for outside and a Nord Pool price
    sensor for price.
 

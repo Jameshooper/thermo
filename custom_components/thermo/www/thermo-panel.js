@@ -8,30 +8,26 @@ const TEXT = {
   en: {
     title: "Heating", house: "House", outside: "Outside", price: "Price",
     heatingRooms: (n, t) => `${n} of ${t} heating`, allIdle: "All rooms at temperature",
-    houseMode: "Whole house", heating: "Heating", idle: "At temperature", cooling: "Cooling",
-    off: "Off", fan: "Fan", drying: "Drying", unavailable: "Not available",
+    houseMode: "Whole house", heating: "Heating", idle: "At temperature",
+    off: "Off", unavailable: "Not available",
     target: "Set to", humidity: "humidity", windowOpen: "Window open, heating paused",
     turnOn: "Turn on", turnOff: "Turn off", last24: "Last 24 h", failed: "Could not do that: ",
     noRooms: "No rooms chosen. Open Settings › Devices & services › Thermo › Configure.",
     preset: { none: "Manual", eco: "Eco", home: "Home", boost: "Boost", away: "Away",
       comfort: "Comfort", sleep: "Sleep", activity: "Activity" },
-    mode: { heat: "Heat", cool: "Cool", heat_cool: "Auto", auto: "Auto", fan_only: "Fan",
-      dry: "Dry", off: "Off" },
-    fanMode: "Fan", saving: "Saving…",
+    saving: "Saving…",
   },
   fi: {
     title: "Lämmitys", house: "Talo", outside: "Ulkona", price: "Hinta",
     heatingRooms: (n, t) => `${n}/${t} lämmittää`, allIdle: "Kaikki huoneet lämpimiä",
-    houseMode: "Koko talo", heating: "Lämmittää", idle: "Lämpötilassa", cooling: "Jäähdyttää",
-    off: "Pois", fan: "Tuuletin", drying: "Kuivaa", unavailable: "Ei saatavilla",
+    houseMode: "Koko talo", heating: "Lämmittää", idle: "Lämpötilassa",
+    off: "Pois", unavailable: "Ei saatavilla",
     target: "Tavoite", humidity: "kosteus", windowOpen: "Ikkuna auki, lämmitys tauolla",
     turnOn: "Päälle", turnOff: "Pois päältä", last24: "24 h", failed: "Ei onnistunut: ",
     noRooms: "Huoneita ei ole valittu. Avaa Asetukset › Laitteet ja palvelut › Thermo › Määritä.",
     preset: { none: "Käsin", eco: "Eko", home: "Koti", boost: "Tehostus", away: "Poissa",
       comfort: "Mukava", sleep: "Uni", activity: "Aktiivinen" },
-    mode: { heat: "Lämmitys", cool: "Viilennys", heat_cool: "Auto", auto: "Auto",
-      fan_only: "Tuuletin", dry: "Kuivaus", off: "Pois" },
-    fanMode: "Puhallin", saving: "Tallennetaan…",
+    saving: "Tallennetaan…",
   },
 };
 
@@ -46,7 +42,7 @@ const fmt = (v, digits = 1) => (v === null ? "–" : v.toFixed(digits).replace(/
 const STYLE = `
 :host {
   --bg: #f5f2ec; --card: #ffffff; --ink: #1f1d1a; --muted: #77716a; --line: #e7e1d8;
-  --heat: #e0623a; --heat-soft: #fbe5dc; --cool: #3a83d6; --cool-soft: #e0ecfa;
+  --heat: #e0623a; --heat-soft: #fbe5dc;
   --ok: #4c9a6a; --chip: #f0ebe3; --warn: #b7791f;
   display: block; min-height: 100vh; background: var(--bg); color: var(--ink);
   font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
@@ -54,7 +50,7 @@ const STYLE = `
 }
 :host(.dark) {
   --bg: #121110; --card: #1d1b19; --ink: #f1ede7; --muted: #9b948b; --line: #2d2a26;
-  --heat-soft: #3a2219; --cool-soft: #17273a; --chip: #2a2723;
+  --heat-soft: #3a2219; --chip: #2a2723;
 }
 * { box-sizing: border-box; }
 .wrap { max-width: 980px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px
@@ -83,8 +79,6 @@ h1 { font: 700 30px/1.1 ui-serif, "New York", Georgia, serif; margin: 0; letter-
   display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .room.heating { border-color: color-mix(in srgb, var(--heat) 45%, var(--line));
   background: linear-gradient(180deg, var(--heat-soft), var(--card) 70%); }
-.room.cooling { border-color: color-mix(in srgb, var(--cool) 45%, var(--line));
-  background: linear-gradient(180deg, var(--cool-soft), var(--card) 70%); }
 .room.off { opacity: .8; }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .name { font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -92,7 +86,6 @@ h1 { font: 700 30px/1.1 ui-serif, "New York", Georgia, serif; margin: 0; letter-
   color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 .badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .badge.heating { color: var(--heat); background: var(--heat-soft); }
-.badge.cooling { color: var(--cool); background: var(--cool-soft); }
 .badge.idle { color: var(--ok); }
 .now { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .temp { font-size: 52px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
@@ -189,9 +182,6 @@ class ThermoPanel extends HTMLElement {
       // Taps move at least half a degree, even where the thermostat takes tenths.
       step: Math.max(num(a.target_temp_step) || 0.5, 0.5),
       min: num(a.min_temp) ?? 5, max: num(a.max_temp) ?? 35,
-      // A unit that can do more than heat and off (an air-to-air heat pump, an AC) gets mode chips.
-      multiMode: modes.filter((m) => m !== "off").length > 1,
-      fanModes: Array.isArray(a.fan_modes) ? a.fan_modes : [],
       windowOpen: a.window_open === true,
     };
   }
@@ -266,23 +256,15 @@ class ThermoPanel extends HTMLElement {
         <span class="badge">${esc(t.unavailable)}</span></div></div>`;
     }
     const isOff = r.st.state === "off";
-    const cls = isOff ? "off" : r.action === "heating" ? "heating" : r.action === "cooling" ? "cooling" : "";
-    const badge = isOff ? ["", t.off] : r.action === "heating" ? ["heating", t.heating]
-      : r.action === "cooling" ? ["cooling", t.cooling] : r.action === "fan" ? ["", t.fan]
-      : r.action === "drying" ? ["", t.drying] : ["idle", t.idle];
-    const canSet = !isOff && r.target !== null && r.st.state !== "fan_only" && r.st.state !== "dry";
+    const cls = isOff ? "off" : r.action === "heating" ? "heating" : "";
+    const badge = isOff ? ["", t.off] : r.action === "heating" ? ["heating", t.heating] : ["idle", t.idle];
+    const canSet = !isOff && r.target !== null;
     const presetChips = r.presets.length ? `<div class="chips">${r.presets.map((p) => {
       const temp = num(r.presetTemps[p]);
       const label = (t.preset[p] || p) + (temp !== null && p !== "none" ? ` ${fmt(temp)}°` : "");
       return `<button class="chip small ${r.a.preset_mode === p ? "on" : ""}" ${isOff ? "disabled" : ""}
         data-act="preset" data-id="${esc(r.id)}" data-preset="${esc(p)}">${esc(label)}</button>`;
     }).join("")}</div>` : "";
-    const modeChips = r.multiMode ? `<div class="chips">${r.modes.map((m) =>
-      `<button class="chip small ${r.st.state === m ? "on" : ""}" data-act="mode" data-id="${esc(r.id)}"
-        data-mode="${esc(m)}">${esc(t.mode[m] || m)}</button>`).join("")}</div>` : "";
-    const fanChips = r.multiMode && r.fanModes.length && !isOff ? `<div class="chips">${r.fanModes.map((f) =>
-      `<button class="chip small ${r.a.fan_mode === f ? "on" : ""}" data-act="fan" data-id="${esc(r.id)}"
-        data-fan="${esc(f)}">${esc(t.fanMode)} ${esc(f)}</button>`).join("")}</div>` : "";
     const heatMode = r.modes.includes("heat") ? "heat" : r.modes.find((m) => m !== "off");
     return `<div class="room ${cls}">
       <div class="top"><div class="name">${esc(r.name)}</div><span class="badge ${badge[0]}">${esc(badge[1])}</span></div>
@@ -300,9 +282,8 @@ class ThermoPanel extends HTMLElement {
       </div>
       ${r.windowOpen ? `<div class="warn">${esc(t.windowOpen)}</div>` : ""}
       ${this._sparkHtml(r.id)}
-      ${modeChips}${fanChips}
       <div class="row">${presetChips || "<span></span>"}
-        ${!r.multiMode && r.modes.includes("off") && heatMode ? `<button class="power" data-act="mode" data-id="${esc(r.id)}"
+        ${r.modes.includes("off") && heatMode ? `<button class="power" data-act="mode" data-id="${esc(r.id)}"
           data-mode="${isOff ? esc(heatMode) : "off"}">${esc(isOff ? t.turnOn : t.turnOff)}</button>` : ""}
       </div>
     </div>`;
@@ -380,8 +361,6 @@ class ThermoPanel extends HTMLElement {
       if (targets.length) this._call("climate", "set_preset_mode", { entity_id: targets, preset_mode: b.dataset.preset });
     } else if (act === "mode") {
       this._call("climate", "set_hvac_mode", { entity_id: id, hvac_mode: b.dataset.mode });
-    } else if (act === "fan") {
-      this._call("climate", "set_fan_mode", { entity_id: id, fan_mode: b.dataset.fan });
     }
   }
 

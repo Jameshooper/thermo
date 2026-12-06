@@ -61,7 +61,7 @@ def test_script_only_calls_climate_services_on_its_own_rooms():
     services = set(re.findall(r'_call\("(\w+)", "(\w+)"', SCRIPT))
     assert services == {
         ("climate", "set_preset_mode"), ("climate", "set_hvac_mode"),
-        ("climate", "set_fan_mode"), ("climate", "set_temperature"),
+        ("climate", "set_temperature"),
     }
     assert 'domain !== "climate" || !ids.every((i) => this.climates.includes(i))' in SCRIPT
     assert "innerHTML" in SCRIPT and "esc(" in SCRIPT

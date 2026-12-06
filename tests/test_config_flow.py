@@ -8,8 +8,9 @@ from custom_components.thermo.const import CONF_CLIMATES, CONF_OUTDOOR, CONF_PAN
 from custom_components.thermo.util import suggested_climates
 
 
-async def test_valves_driven_by_a_room_thermostat_are_not_suggested(hass, house):
-    assert suggested_climates(hass) == ["climate.amy", "climate.downstairs", "climate.heat_pump"]
+async def test_only_room_thermostats_are_suggested(hass, house):
+    """Valves driven by a room thermostat, and entities with no temperature, are left out."""
+    assert suggested_climates(hass) == ["climate.amy", "climate.downstairs"]
 
 
 async def test_user_step_creates_the_entry(hass, house):
@@ -39,7 +40,7 @@ async def test_options_change_the_rooms(hass, house, entry):
     result = await hass.config_entries.options.async_init(entry.entry_id)
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], {CONF_CLIMATES: ["climate.heat_pump"], CONF_PANEL_ENABLED: False}
+        result["flow_id"], {CONF_CLIMATES: ["climate.amy"], CONF_PANEL_ENABLED: False}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert entry.options[CONF_CLIMATES] == ["climate.heat_pump"]
+    assert entry.options[CONF_CLIMATES] == ["climate.amy"]
