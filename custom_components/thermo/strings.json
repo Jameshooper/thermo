@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "House heating",
+        "description": "Choose the thermostats to show as rooms. Radiator valves that a room thermostat (such as Better Thermostat) already drives are left out of the suggestion, because setting them directly fights that thermostat.",
+        "data": {
+          "climates": "Rooms (thermostats)",
+          "outdoor_sensor": "Outdoor temperature sensor",
+          "price_sensor": "Electricity price sensor"
+        }
+      }
+    },
+    "error": {
+      "no_rooms": "Choose at least one thermostat."
+    },
+    "abort": {
+      "single_instance_allowed": "Thermo is already set up. Use Configure to change it."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "House heating",
+        "data": {
+          "climates": "Rooms (thermostats)",
+          "outdoor_sensor": "Outdoor temperature sensor",
+          "price_sensor": "Electricity price sensor",
+          "panel_enabled": "Show the Heating page in the sidebar"
+        }
+      }
+    },
+    "error": {
+      "no_rooms": "Choose at least one thermostat."
+    }
+  }
+}

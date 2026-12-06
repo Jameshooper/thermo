@@ -1,0 +1,83 @@
+"""The sidebar page: what it is given, what it may call, and when it is shown."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from custom_components.thermo import panel
+from custom_components.thermo.const import CONF_CLIMATES, CONF_OUTDOOR, CONF_PANEL_ENABLED, CONF_PRICE
+
+WWW = Path(panel.__file__).parent / "www"
+SCRIPT = (WWW / "thermo-panel.js").read_text(encoding="utf-8")
+
+
+async def setup(hass, entry):
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def test_panel_is_added_with_only_the_chosen_rooms(hass, house, entry, frontend):
+    add, _ = frontend
+    await setup(hass, entry)
+    add.assert_awaited_once()
+    kwargs = add.await_args.kwargs
+    assert kwargs["frontend_url_path"] == "thermo"
+    assert kwargs["webcomponent_name"] == "thermo-panel"
+    assert kwargs["module_url"].startswith("/thermo_static/thermo-panel.js?v=")
+    assert kwargs["require_admin"] is False
+    assert kwargs["config"] == {"climates": ["climate.amy", "climate.downstairs"]}
+    hass.http.async_register_static_paths.assert_awaited_once()
+
+
+async def test_bad_ids_are_dropped(hass, house, entry, frontend):
+    add, _ = frontend
+    hass.config_entries.async_update_entry(entry, options={
+        CONF_CLIMATES: ["climate.amy", "switch.boiler", "climate.amy", "climate.x;y"],
+        CONF_OUTDOOR: "sensor.outdoor",
+        CONF_PRICE: "climate.not_a_sensor",
+    })
+    await setup(hass, entry)
+    assert add.await_args.kwargs["config"] == {"climates": ["climate.amy"], "outdoor": "sensor.outdoor"}
+
+
+async def test_works_without_the_front_end(hass, house, entry):
+    await setup(hass, entry)
+    assert entry.state.name == "LOADED"
+
+
+async def test_panel_can_be_turned_off_and_is_removed_on_unload(hass, house, entry, frontend):
+    add, remove = frontend
+    await setup(hass, entry)
+    hass.data["frontend_panels"]["thermo"] = object()
+    hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_PANEL_ENABLED: False})
+    await hass.async_block_till_done()
+    remove.assert_called()
+    assert add.await_count == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_script_only_calls_climate_services_on_its_own_rooms():
+    services = set(re.findall(r'_call\("(\w+)", "(\w+)"', SCRIPT))
+    assert services == {
+        ("climate", "set_preset_mode"), ("climate", "set_hvac_mode"),
+        ("climate", "set_fan_mode"), ("climate", "set_temperature"),
+    }
+    assert 'domain !== "climate" || !ids.every((i) => this.climates.includes(i))' in SCRIPT
+    assert "innerHTML" in SCRIPT and "esc(" in SCRIPT
+
+
+def test_static_files_exist():
+    for name in ("app.html", "app.webmanifest", "apple-touch-icon.png", "icon-512.png"):
+        assert (WWW / name).is_file()
+    manifest = json.loads((WWW / "app.webmanifest").read_text())
+    assert manifest["start_url"] == "/thermo_static/app.html"
+
+
+def test_translations_match_strings():
+    base = Path(panel.__file__).parent
+    strings = json.loads((base / "strings.json").read_text())
+    keys = lambda d, p="": {p + k for k, v in d.items() if not isinstance(v, dict)} | {
+        x for k, v in d.items() if isinstance(v, dict) for x in keys(v, p + k + ".")}
+    for lang in ("en", "fi"):
+        assert keys(json.loads((base / "translations" / f"{lang}.json").read_text())) == keys(strings)

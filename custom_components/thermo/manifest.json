@@ -1,0 +1,21 @@
+{
+  "domain": "thermo",
+  "name": "Thermo house heating",
+  "after_dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "history"
+  ],
+  "codeowners": [
+    "@Jameshooper"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Jameshooper/thermo",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Jameshooper/thermo/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

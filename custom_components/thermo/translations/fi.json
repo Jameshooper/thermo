@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Talon lämmitys",
+        "description": "Valitse termostaatit, jotka näytetään huoneina. Patteriventtiilejä, joita huonetermostaatti (kuten Better Thermostat) jo ohjaa, ei ehdoteta, koska niiden suora säätö häiritsee termostaattia.",
+        "data": {
+          "climates": "Huoneet (termostaatit)",
+          "outdoor_sensor": "Ulkolämpötila-anturi",
+          "price_sensor": "Sähkön hinta -anturi"
+        }
+      }
+    },
+    "error": {
+      "no_rooms": "Valitse vähintään yksi termostaatti."
+    },
+    "abort": {
+      "single_instance_allowed": "Thermo on jo asennettu. Muuta sitä kohdasta Määritä."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Talon lämmitys",
+        "data": {
+          "climates": "Huoneet (termostaatit)",
+          "outdoor_sensor": "Ulkolämpötila-anturi",
+          "price_sensor": "Sähkön hinta -anturi",
+          "panel_enabled": "Näytä Lämmitys-sivu sivupalkissa"
+        }
+      }
+    },
+    "error": {
+      "no_rooms": "Valitse vähintään yksi termostaatti."
+    }
+  }
+}
