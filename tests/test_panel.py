@@ -83,6 +83,7 @@ def test_translations_match_strings():
         assert keys(json.loads((base / "translations" / f"{lang}.json").read_text())) == keys(strings)
 
 
-def test_daily_average_is_labelled_in_both_languages():
-    assert SCRIPT.count("todayAvg:") == 2
-    assert "_dailyAverage(id" in SCRIPT
+def test_daily_average_low_and_high_are_labelled_in_both_languages():
+    for key in ("today: \"", "avg: \"", "low: \"", "high: \""):
+        assert SCRIPT.count(key) == 2, key
+    assert "_dailyStats(id" in SCRIPT
