@@ -81,3 +81,8 @@ def test_translations_match_strings():
         x for k, v in d.items() if isinstance(v, dict) for x in keys(v, p + k + ".")}
     for lang in ("en", "fi"):
         assert keys(json.loads((base / "translations" / f"{lang}.json").read_text())) == keys(strings)
+
+
+def test_daily_average_is_labelled_in_both_languages():
+    assert SCRIPT.count("todayAvg:") == 2
+    assert "_dailyAverage(id" in SCRIPT

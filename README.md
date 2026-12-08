@@ -13,7 +13,7 @@ web app for the phone.
   (both optional), and how many rooms are heating right now.
 - **Whole house**: one tap sets every room to Eco, Home, Boost or Manual. It shows the
   presets that all the rooms support.
-- **Each room**: current temperature and humidity, Heating / At temperature / Off, a
+- **Each room**: current temperature and humidity, today's average since midnight, Heating / At temperature / Off, a
   − / + control for the target (0.5° per tap, sent once you stop tapping), preset chips
   showing each preset's temperature (Eco 19°, Home 22°…), a window-open warning, a
   24-hour chart of room temperature against the target, and on / off.

@@ -11,7 +11,7 @@ const TEXT = {
     houseMode: "Whole house", heating: "Heating", idle: "At temperature",
     off: "Off", unavailable: "Not available",
     target: "Set to", humidity: "humidity", windowOpen: "Window open, heating paused",
-    turnOn: "Turn on", turnOff: "Turn off", last24: "Last 24 h", failed: "Could not do that: ",
+    turnOn: "Turn on", turnOff: "Turn off", last24: "Last 24 h", todayAvg: "Today's average", failed: "Could not do that: ",
     noRooms: "No rooms chosen. Open Settings › Devices & services › Thermo › Configure.",
     preset: { none: "Manual", eco: "Eco", home: "Home", boost: "Boost", away: "Away",
       comfort: "Comfort", sleep: "Sleep", activity: "Activity" },
@@ -23,7 +23,7 @@ const TEXT = {
     houseMode: "Koko talo", heating: "Lämmittää", idle: "Lämpötilassa",
     off: "Pois", unavailable: "Ei saatavilla",
     target: "Tavoite", humidity: "kosteus", windowOpen: "Ikkuna auki, lämmitys tauolla",
-    turnOn: "Päälle", turnOff: "Pois päältä", last24: "24 h", failed: "Ei onnistunut: ",
+    turnOn: "Päälle", turnOff: "Pois päältä", last24: "24 h", todayAvg: "Päivän keskiarvo", failed: "Ei onnistunut: ",
     noRooms: "Huoneita ei ole valittu. Avaa Asetukset › Laitteet ja palvelut › Thermo › Määritä.",
     preset: { none: "Käsin", eco: "Eko", home: "Koti", boost: "Tehostus", away: "Poissa",
       comfort: "Mukava", sleep: "Uni", activity: "Aktiivinen" },
@@ -91,6 +91,8 @@ h1 { font: 700 30px/1.1 ui-serif, "New York", Georgia, serif; margin: 0; letter-
 .temp { font-size: 52px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
 .temp sup { font-size: 22px; font-weight: 400; vertical-align: top; margin-left: 2px; }
 .hum { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.avg { font-size: 13px; margin-top: 2px; color: var(--muted); }
+.avg b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .stepper { display: flex; align-items: center; gap: 6px; background: var(--chip); border-radius: 999px; padding: 4px; }
 .stepper button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card); color: var(--ink);
   font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
@@ -183,6 +185,7 @@ class ThermoPanel extends HTMLElement {
       step: Math.max(num(a.target_temp_step) || 0.5, 0.5),
       min: num(a.min_temp) ?? 5, max: num(a.max_temp) ?? 35,
       windowOpen: a.window_open === true,
+      dailyAvg: this._dailyAverage(id),
     };
   }
 
@@ -272,6 +275,7 @@ class ThermoPanel extends HTMLElement {
         <div>
           <div class="temp">${r.current === null ? "–" : `${fmt(r.current)}<sup>°</sup>`}</div>
           ${r.humidity !== null ? `<div class="hum">${fmt(r.humidity, 0)} % ${esc(t.humidity)}</div>` : ""}
+          ${r.dailyAvg !== null ? `<div class="avg">${esc(t.todayAvg)} <b>${fmt(r.dailyAvg)}°</b></div>` : ""}
         </div>
         ${canSet ? `<div class="stepper">
           <button data-act="down" data-id="${esc(r.id)}" ${r.target <= r.min ? "disabled" : ""} aria-label="−">−</button>
@@ -287,6 +291,27 @@ class ThermoPanel extends HTMLElement {
           data-mode="${isOff ? esc(heatMode) : "off"}">${esc(isOff ? t.turnOn : t.turnOff)}</button>` : ""}
       </div>
     </div>`;
+  }
+
+  // Time-weighted average room temperature since local midnight, from the loaded history.
+  // Each reading counts for as long as it stood, so a reading held for six hours weighs more
+  // than one that changed after a minute.
+  _dailyAverage(id, now = Date.now()) {
+    const pts = this._history[id];
+    if (!pts || !pts.length) return null;
+    const midnight = new Date(now);
+    midnight.setHours(0, 0, 0, 0);
+    const start = midnight.getTime();
+    let sum = 0, span = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const value = pts[i][1];
+      const from = Math.max(pts[i][0], start);
+      const to = Math.min(i + 1 < pts.length ? pts[i + 1][0] : now, now);
+      if (value === null || to <= from) continue;
+      sum += value * (to - from);
+      span += to - from;
+    }
+    return span > 0 ? sum / span : null;
   }
 
   _sparkHtml(id) {
