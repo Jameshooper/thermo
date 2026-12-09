@@ -4,6 +4,8 @@ Like the Optima car page, this is a front-end panel that runs inside Home Assist
 page. It uses the normal Home Assistant login and is handed only the thermostats and
 sensors chosen in the options, so it has no server, port or password of its own. On a
 phone, open /thermo_static/app.html and use Share, Add to Home Screen to get it as an app.
+A small script on Home Assistant's pages (app-launch.js) keeps that app on the Heating page
+when it starts; it does nothing anywhere else.
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ from .util import is_entity_id
 
 WWW = Path(__file__).parent / "www"
 _STATIC_DONE = f"{DOMAIN}_static_path"
+_LAUNCH_URL = f"{DOMAIN}_launch_url"
 
 
 def panel_config(entry: ConfigEntry) -> dict[str, Any]:
@@ -74,6 +77,10 @@ async def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
         require_admin=False,
         config=config,
     )
+    from homeassistant.components import frontend
+
+    hass.data[_LAUNCH_URL] = f"{STATIC_URL}/app-launch.js?v={version}"
+    frontend.add_extra_js_url(hass, hass.data[_LAUNCH_URL])
 
 
 def async_remove_panel(hass: HomeAssistant) -> None:
@@ -84,3 +91,5 @@ def async_remove_panel(hass: HomeAssistant) -> None:
 
     if PANEL_PATH in hass.data.get(frontend.DATA_PANELS, {}):
         frontend.async_remove_panel(hass, PANEL_PATH)
+    if url := hass.data.pop(_LAUNCH_URL, None):
+        frontend.remove_extra_js_url(hass, url)
