@@ -92,3 +92,23 @@ def test_daily_average_low_and_high_are_labelled_in_both_languages():
 def test_cards_use_the_thermostat_name_not_the_area():
     assert "this._hass.areas" not in SCRIPT
     assert "st.attributes.friendly_name" in SCRIPT
+
+
+async def test_home_screen_launcher_is_loaded_with_the_panel_and_removed_with_it(hass, house, entry, frontend):
+    add_js, remove_js = hass.data["thermo_test_js"]
+    await setup(hass, entry)
+    add_js.assert_called_once()
+    url = add_js.call_args.args[1]
+    assert url.startswith("/thermo_static/app-launch.js?v=")
+    hass.data["frontend_panels"]["thermo"] = object()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    remove_js.assert_called_with(hass, url)
+
+
+def test_launcher_only_acts_in_the_marked_home_screen_app():
+    launcher = (WWW / "app-launch.js").read_text(encoding="utf-8")
+    app = (WWW / "app.html").read_text(encoding="utf-8")
+    assert 'localStorage.setItem("thermo-app", "1")' in app
+    assert 'getItem("thermo-app") === "1"' in launcher
+    assert "if (!standalone || !marked) return;" in launcher
+    assert "auth_callback" in launcher

@@ -57,6 +57,9 @@ def frontend(hass):
     with (
         patch("homeassistant.components.panel_custom.async_register_panel", new=AsyncMock()) as add,
         patch("homeassistant.components.frontend.async_remove_panel") as remove,
+        patch("homeassistant.components.frontend.add_extra_js_url") as add_js,
+        patch("homeassistant.components.frontend.remove_extra_js_url") as remove_js,
     ):
+        hass.data["thermo_test_js"] = (add_js, remove_js)
         hass.data.setdefault("frontend_panels", {})
         yield add, remove
