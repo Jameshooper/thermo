@@ -15,7 +15,7 @@ const TEXT = {
     noRooms: "No rooms chosen. Open Settings › Devices & services › Thermo › Configure.",
     preset: { none: "Manual", eco: "Eco", home: "Home", boost: "Boost", away: "Away",
       comfort: "Comfort", sleep: "Sleep", activity: "Activity" },
-    saving: "Saving…",
+    saving: "Saving…", rooms: "Rooms", now: "Now",
   },
   fi: {
     title: "Lämmitys", house: "Talo", outside: "Ulkona", price: "Hinta",
@@ -27,7 +27,7 @@ const TEXT = {
     noRooms: "Huoneita ei ole valittu. Avaa Asetukset › Laitteet ja palvelut › Thermo › Määritä.",
     preset: { none: "Käsin", eco: "Eko", home: "Koti", boost: "Tehostus", away: "Poissa",
       comfort: "Mukava", sleep: "Uni", activity: "Aktiivinen" },
-    saving: "Tallennetaan…",
+    saving: "Tallennetaan…", rooms: "Huoneet", now: "Nyt",
   },
 };
 
@@ -41,83 +41,146 @@ const fmt = (v, digits = 1) => (v === null ? "–" : v.toFixed(digits).replace(/
 
 const STYLE = `
 :host {
-  --bg: #f5f2ec; --card: #ffffff; --ink: #1f1d1a; --muted: #77716a; --line: #e7e1d8;
-  --heat: #e0623a; --heat-soft: #fbe5dc;
-  --ok: #4c9a6a; --chip: #f0ebe3; --warn: #b7791f;
+  /* Apple system colours (iOS light / dark). */
+  --bg: #f2f2f7; --card: rgba(255,255,255,.82); --solid: #ffffff; --ink: #000000;
+  --muted: rgba(60,60,67,.6); --faint: rgba(60,60,67,.18); --fill: rgba(118,118,128,.12);
+  --thumb: #ffffff; --heat: #ff9500; --heat2: #ff5e3a; --ok: #34c759; --warn: #ff9f0a; --blue: #007aff;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
+  --bar: rgba(242,242,247,.72);
   display: block; min-height: 100vh; background: var(--bg); color: var(--ink);
-  font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter",
+    "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 :host(.dark) {
-  --bg: #121110; --card: #1d1b19; --ink: #f1ede7; --muted: #9b948b; --line: #2d2a26;
-  --heat-soft: #3a2219; --chip: #2a2723;
+  --bg: #000000; --card: rgba(28,28,30,.86); --solid: #1c1c1e; --ink: #ffffff;
+  --muted: rgba(235,235,245,.6); --faint: rgba(84,84,88,.6); --fill: rgba(118,118,128,.24);
+  --thumb: #636366; --heat: #ff9f0a; --heat2: #ff6b3d; --ok: #30d158; --warn: #ffd60a; --blue: #0a84ff;
+  --shadow: none; --bar: rgba(0,0,0,.6);
 }
 * { box-sizing: border-box; }
-.wrap { max-width: 980px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px
-  calc(32px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; }
-header { display: flex; align-items: flex-start; gap: 12px; }
-.menu { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--chip);
-  color: var(--ink); font-size: 18px; cursor: pointer; display: none; }
-:host(.narrow) .menu { display: grid; place-items: center; }
-h1 { font: 700 30px/1.1 ui-serif, "New York", Georgia, serif; margin: 0; letter-spacing: -0.01em; }
-.sub { color: var(--muted); margin-top: 4px; }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; }
-.stat .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.stat .v { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 2px; }
-.stat .v small { font-size: 14px; color: var(--muted); font-weight: 500; }
-.section { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em;
-  margin: 4px 4px -6px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
-  padding: 9px 16px; font: inherit; font-weight: 500; cursor: pointer; min-height: 40px; }
-.chip.small { padding: 6px 12px; min-height: 34px; font-size: 14px; background: var(--chip); border-color: transparent; }
-.chip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.chip:disabled { opacity: .45; cursor: default; }
-.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
-.room { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px;
-  display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.room.heating { border-color: color-mix(in srgb, var(--heat) 45%, var(--line));
-  background: linear-gradient(180deg, var(--heat-soft), var(--card) 70%); }
-.room.off { opacity: .8; }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.name { font-weight: 600; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--chip);
-  color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
-.badge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.badge.heating { color: var(--heat); background: var(--heat-soft); }
-.badge.idle { color: var(--ok); }
-.now { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.temp { font-size: 52px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-.temp sup { font-size: 22px; font-weight: 400; vertical-align: top; margin-left: 2px; }
-.hum { color: var(--muted); font-size: 13px; margin-top: 6px; }
-.day { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end;
-  border-top: 1px solid var(--line); padding-top: 10px; }
-.day .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding-bottom: 2px; }
-.day .k { font-size: 11px; color: var(--muted); }
-.day .v { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.stepper { display: flex; align-items: center; gap: 6px; background: var(--chip); border-radius: 999px; padding: 4px; }
-.stepper button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--card); color: var(--ink);
-  font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-.stepper button:disabled { opacity: .4; cursor: default; }
-.set { min-width: 64px; text-align: center; }
-.set .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
-.set .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.set .v.pending { color: var(--heat); }
-.warn { color: var(--warn); font-size: 13px; font-weight: 500; }
-.spark { width: 100%; height: 44px; display: block; }
-.spark .t { fill: none; stroke: var(--ink); stroke-width: 1.6; opacity: .75; }
-.spark .s { fill: none; stroke: var(--heat); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: .8; }
-.spark-k { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -6px; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.power { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px;
-  padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; min-height: 34px; }
-.empty { background: var(--card); border: 1px dashed var(--line); border-radius: 18px; padding: 24px; color: var(--muted); }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-size: 14px; max-width: 90vw; }
-@media (prefers-reduced-motion: no-preference) { .chip, .stepper button, .power { transition: background .15s, transform .1s; }
-  .chip:active, .stepper button:active { transform: scale(.96); } }
+button { font: inherit; color: inherit; }
+.bar { position: sticky; top: 0; z-index: 5; height: calc(52px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0; display: flex; align-items: center;
+  background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: .5px solid transparent; }
+.bar .mini { flex: 1; text-align: center; font-weight: 600; opacity: 0; transition: opacity .2s; }
+:host(.scrolled) .bar { border-bottom-color: var(--faint); }
+:host(.scrolled) .bar .mini { opacity: 1; }
+.menu { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent;
+  color: var(--blue); cursor: pointer; display: none; place-items: center; padding: 0; }
+.menu svg { width: 22px; height: 22px; }
+:host(.narrow) .menu { display: grid; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px calc(40px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 22px; }
+.hero h1 { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0 0; }
+.hero .sub { color: var(--muted); font-size: 15px; margin-top: 2px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { background: var(--card); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); display: flex; flex-direction: column; gap: 6px; }
+.stat .k { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.stat .k svg { width: 16px; height: 16px; }
+.stat .v { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1; }
+.stat .v small { font-size: 17px; color: var(--muted); font-weight: 500; margin-left: 1px; vertical-align: top; position: relative; top: 2px; }
+.ic-house { color: var(--heat); } .ic-out { color: var(--blue); } .ic-price { color: var(--ok); }
+.section { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 6px 2px -10px; }
+.seg { display: flex; background: var(--fill); border-radius: 10px; padding: 2px; gap: 2px; overflow-x: auto;
+  scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 1 0 auto; border: 0; background: transparent; border-radius: 8px; padding: 7px 14px;
+  font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; min-height: 34px; line-height: 1.1; }
+.seg button small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.seg button.on { background: var(--thumb); font-weight: 600;
+  box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+.seg button:disabled { opacity: .4; cursor: default; }
+.seg.big { max-width: 560px; }
+.seg.big button { padding: 9px 16px; font-size: 15px; }
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.room { position: relative; background: var(--card); border-radius: 26px; padding: 18px; box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+  display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: hidden; }
+.room.heating::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--heat) 16%, transparent), transparent 70%); }
+.room > * { position: relative; }
+.room.off .dial, .room.off .temp { opacity: .45; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.name { font-weight: 600; font-size: 19px; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status { font-size: 14px; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+.status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.status.heating { color: var(--heat); } .status.heating .dot { background: var(--heat);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--heat) 22%, transparent); }
+.status.idle .dot { background: var(--ok); }
+.power { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
+  display: grid; place-items: center; background: var(--fill); color: var(--muted); }
+.power.on { background: var(--heat); color: #fff; }
+.power svg { width: 18px; height: 18px; }
+.control { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 4px; }
+.round { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--fill); cursor: pointer;
+  display: grid; place-items: center; padding: 0; color: var(--ink); }
+.round svg { width: 22px; height: 22px; }
+.round:disabled { opacity: .3; cursor: default; }
+.dialbox { position: relative; width: 100%; max-width: 210px; aspect-ratio: 1; margin: 0 auto; }
+.dial { width: 100%; height: 100%; display: block; }
+.dial .track { stroke: var(--fill); }
+.dial .knob { fill: var(--solid); stroke: var(--ink); stroke-width: 0; filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
+.center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.center .lab { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.temp { font-size: 56px; font-weight: 300; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums;
+  margin: 4px 0 2px; }
+.temp sup { font-size: 24px; font-weight: 400; vertical-align: top; position: relative; top: 6px; margin-left: 1px; }
+.center .set { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.center .set.pending { color: var(--heat); }
+.center .hum { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.day { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--fill); border-radius: 14px; }
+.day > div { padding: 9px 12px; text-align: center; }
+.day > div + div { box-shadow: inset .5px 0 0 var(--faint); }
+.day .k { font-size: 12px; color: var(--muted); font-weight: 500; }
+.day .v { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.daylbl { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: -8px; }
+.warn { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent); border-radius: 12px; padding: 8px 12px; }
+.warn svg { width: 16px; height: 16px; flex: none; }
+.chart { display: flex; flex-direction: column; gap: 4px; }
+.spark { width: 100%; height: 56px; display: block; overflow: visible; }
+.spark .t { fill: none; stroke: var(--heat); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.spark .s { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 4; stroke-linecap: round; }
+.spark-k { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.empty { background: var(--card); border-radius: 20px; padding: 28px; color: var(--muted); text-align: center; box-shadow: var(--shadow); }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: var(--card); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  color: var(--ink); padding: 12px 18px; border-radius: 999px; font-size: 15px; font-weight: 500; max-width: 90vw;
+  box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+@media (max-width: 420px) { .wrap { padding-left: 16px; padding-right: 16px; } .rooms { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) {
+  .seg button, .round, .power { transition: background .2s, box-shadow .2s, transform .15s cubic-bezier(.2,.8,.2,1); }
+  .round:active, .power:active, .seg button:active { transform: scale(.92); }
+  .dial path, .dial circle { transition: d .35s cubic-bezier(.2,.8,.2,1), cx .35s, cy .35s; }
+}
 `;
+
+// Small line icons in the style of SF Symbols.
+const ICON = {
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  house: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 2.8 11a1 1 0 0 0 1.3 1.5L5 11.8V19a2 2 0 0 0 2 2h3.5v-5.5h3V21H17a2 2 0 0 0 2-2v-7.2l.9.7A1 1 0 0 0 21.2 11Z"/></svg>',
+  out: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 19a5 5 0 0 1-.6-10A6 6 0 0 1 18 8.6 4.5 4.5 0 0 1 17.5 19Z"/></svg>',
+  price: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4.6 13.2a.8.8 0 0 0 .6 1.3H11l-1.5 7.5 8.9-11.2a.8.8 0 0 0-.6-1.3H12Z"/></svg>',
+  minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 12h12"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>',
+  power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8M7.5 6.2a7 7 0 1 0 9 0"/></svg>',
+  window: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/></svg>',
+};
+
+// A 270° arc, open at the bottom, like the Home app's thermostat.
+const ARC_START = 135, ARC_SWEEP = 270;
+const polar = (c, r, deg) => {
+  const a = (deg * Math.PI) / 180;
+  return [c + r * Math.cos(a), c + r * Math.sin(a)];
+};
+const arc = (c, r, from, to) => {
+  if (to - from < 0.5) to = from + 0.5;
+  const [x0, y0] = polar(c, r, from), [x1, y1] = polar(c, r, to);
+  return `M${x0.toFixed(2)},${y0.toFixed(2)}A${r},${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x1.toFixed(2)},${y1.toFixed(2)}`;
+};
 
 class ThermoPanel extends HTMLElement {
   constructor() {
@@ -139,8 +202,20 @@ class ThermoPanel extends HTMLElement {
 
   connectedCallback() {
     this._tick = setInterval(() => this._maybeLoadHistory(), 60 * 1000);
+    this._scroll = () => this._onScroll();
+    window.addEventListener("scroll", this._scroll, { capture: true, passive: true });
   }
-  disconnectedCallback() { clearInterval(this._tick); }
+  disconnectedCallback() {
+    clearInterval(this._tick);
+    window.removeEventListener("scroll", this._scroll, { capture: true });
+  }
+
+  _onScroll() {
+    const hero = this.shadowRoot.querySelector(".hero h1");
+    const bar = this.shadowRoot.querySelector(".bar");
+    if (!hero || !bar) return;
+    this.classList.toggle("scrolled", hero.getBoundingClientRect().bottom < bar.getBoundingClientRect().bottom);
+  }
 
   get t() {
     const lang = (this._hass && this._hass.language) || "en";
@@ -212,30 +287,38 @@ class ThermoPanel extends HTMLElement {
     const rank = (x) => (order.includes(x) ? order.indexOf(x) : order.length);
     common.sort((x, y) => rank(x) - rank(y));
 
+    const sub = live.length ? (heatingCount ? t.heatingRooms(heatingCount, live.length) : t.allIdle) : "";
     this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+      <div class="bar">
+        <button class="menu" data-act="menu" aria-label="Menu">${ICON.menu}</button>
+        <div class="mini">${esc(t.title)}</div>
+        <span style="width:36px"></span>
+      </div>
       <div class="wrap">
-        <header>
-          <button class="menu" data-act="menu" aria-label="Menu">☰</button>
-          <div>
-            <h1>${esc(t.title)}</h1>
-            <div class="sub">${live.length ? esc(heatingCount ? t.heatingRooms(heatingCount, live.length) : t.allIdle) : ""}</div>
-          </div>
-        </header>
+        <div class="hero">
+          <h1>${esc(t.title)}</h1>
+          <div class="sub">${esc(sub)}</div>
+        </div>
         <div class="stats">
-          <div class="stat"><div class="k">${esc(t.house)}</div><div class="v">${fmt(avg)}<small>°C</small></div></div>
-          ${outdoor ? `<div class="stat"><div class="k">${esc(t.outside)}</div><div class="v">${esc(outdoor.value)}<small>${esc(outdoor.unit)}</small></div></div>` : ""}
-          ${price ? `<div class="stat"><div class="k">${esc(t.price)}</div><div class="v">${esc(price.value)}<small> ${esc(price.unit)}</small></div></div>` : ""}
+          <div class="stat"><div class="k"><span class="ic-house">${ICON.house}</span>${esc(t.house)}</div>
+            <div class="v">${fmt(avg)}<small>°</small></div></div>
+          ${outdoor ? `<div class="stat"><div class="k"><span class="ic-out">${ICON.out}</span>${esc(t.outside)}</div>
+            <div class="v">${esc(outdoor.value)}<small>${esc(outdoor.unit.replace("C", "").trim() || outdoor.unit)}</small></div></div>` : ""}
+          ${price ? `<div class="stat"><div class="k"><span class="ic-price">${ICON.price}</span>${esc(t.price)}</div>
+            <div class="v">${esc(price.value)}<small> ${esc(price.unit)}</small></div></div>` : ""}
         </div>
         ${common.length > 1 ? `
           <div class="section">${esc(t.houseMode)}</div>
-          <div class="chips">${common.map((p) => {
+          <div class="seg big">${common.map((p) => {
             const all = withPresets.every((r) => r.a.preset_mode === p);
-            return `<button class="chip ${all ? "on" : ""}" data-act="house" data-preset="${esc(p)}">${esc(t.preset[p] || p)}</button>`;
+            return `<button class="${all ? "on" : ""}" data-act="house" data-preset="${esc(p)}">${esc(t.preset[p] || p)}</button>`;
           }).join("")}</div>` : ""}
-        ${rooms.length ? `<div class="rooms">${rooms.map((r) => this._roomHtml(r)).join("")}</div>`
+        ${rooms.length ? `<div class="section">${esc(t.rooms)}</div>
+          <div class="rooms">${rooms.map((r, i) => this._roomHtml(r, i)).join("")}</div>`
           : `<div class="empty">${esc(t.noRooms)}</div>`}
       </div>
       ${this._toast ? `<div class="toast">${esc(this._toast)}</div>` : ""}`;
+    this._onScroll();
   }
 
   _sensor(id) {
@@ -246,46 +329,76 @@ class ThermoPanel extends HTMLElement {
     return { value: v === null ? st.state : fmt(v, unit.includes("°") ? 1 : 2), unit };
   }
 
-  _roomHtml(r) {
+  _roomHtml(r, i) {
     const t = this.t;
     if (!r.ok) {
-      return `<div class="room off"><div class="top"><div class="name">${esc(r.name)}</div>
-        <span class="badge">${esc(t.unavailable)}</span></div></div>`;
+      return `<div class="room off"><div class="top"><div><div class="name">${esc(r.name)}</div>
+        <div class="status"><span class="dot"></span>${esc(t.unavailable)}</div></div></div></div>`;
     }
     const isOff = r.st.state === "off";
-    const cls = isOff ? "off" : r.action === "heating" ? "heating" : "";
-    const badge = isOff ? ["", t.off] : r.action === "heating" ? ["heating", t.heating] : ["idle", t.idle];
+    const heating = !isOff && r.action === "heating";
+    const cls = isOff ? "off" : heating ? "heating" : "";
+    const status = isOff ? ["", t.off] : heating ? ["heating", t.heating] : ["idle", t.idle];
     const canSet = !isOff && r.target !== null;
-    const presetChips = r.presets.length ? `<div class="chips">${r.presets.map((p) => {
-      const temp = num(r.presetTemps[p]);
-      const label = (t.preset[p] || p) + (temp !== null && p !== "none" ? ` ${fmt(temp)}°` : "");
-      return `<button class="chip small ${r.a.preset_mode === p ? "on" : ""}" ${isOff ? "disabled" : ""}
-        data-act="preset" data-id="${esc(r.id)}" data-preset="${esc(p)}">${esc(label)}</button>`;
-    }).join("")}</div>` : "";
     const heatMode = r.modes.includes("heat") ? "heat" : r.modes.find((m) => m !== "off");
+    const power = r.modes.includes("off") && heatMode
+      ? `<button class="power ${isOff ? "" : "on"}" data-act="mode" data-id="${esc(r.id)}"
+          data-mode="${isOff ? esc(heatMode) : "off"}" aria-label="${esc(isOff ? t.turnOn : t.turnOff)}"
+          title="${esc(isOff ? t.turnOn : t.turnOff)}">${ICON.power}</button>` : "";
+    const presets = r.presets.length ? `<div class="seg">${r.presets.map((p) => {
+      const temp = num(r.presetTemps[p]);
+      return `<button class="${r.a.preset_mode === p ? "on" : ""}" ${isOff ? "disabled" : ""}
+        data-act="preset" data-id="${esc(r.id)}" data-preset="${esc(p)}">${esc(t.preset[p] || p)}${
+        temp !== null && p !== "none" ? `<small>${fmt(temp)}°</small>` : ""}</button>`;
+    }).join("")}</div>` : "";
     return `<div class="room ${cls}">
-      <div class="top"><div class="name">${esc(r.name)}</div><span class="badge ${badge[0]}">${esc(badge[1])}</span></div>
-      <div class="now">
-        <div>
-          <div class="temp">${r.current === null ? "–" : `${fmt(r.current)}<sup>°</sup>`}</div>
-          ${r.humidity !== null ? `<div class="hum">${fmt(r.humidity, 0)} % ${esc(t.humidity)}</div>` : ""}
-        </div>
-        ${canSet ? `<div class="stepper">
-          <button data-act="down" data-id="${esc(r.id)}" ${r.target <= r.min ? "disabled" : ""} aria-label="−">−</button>
-          <div class="set"><div class="k">${esc(r.pending ? t.saving : t.target)}</div>
-            <div class="v ${r.pending ? "pending" : ""}">${fmt(r.target)}°</div></div>
-          <button data-act="up" data-id="${esc(r.id)}" ${r.target >= r.max ? "disabled" : ""} aria-label="+">+</button>
-        </div>` : ""}
+      <div class="top">
+        <div style="min-width:0"><div class="name">${esc(r.name)}</div>
+          <div class="status ${status[0]}"><span class="dot"></span>${esc(status[1])}</div></div>
+        ${power}
       </div>
-      ${r.day ? `<div class="day"><div class="lbl">${esc(t.today)}</div>
+      <div class="control">
+        ${canSet ? `<button class="round" data-act="down" data-id="${esc(r.id)}" ${r.target <= r.min ? "disabled" : ""}
+          aria-label="−">${ICON.minus}</button>` : "<span></span>"}
+        ${this._dialHtml(r, i, heating, canSet)}
+        ${canSet ? `<button class="round" data-act="up" data-id="${esc(r.id)}" ${r.target >= r.max ? "disabled" : ""}
+          aria-label="+">${ICON.plus}</button>` : "<span></span>"}
+      </div>
+      ${r.windowOpen ? `<div class="warn">${ICON.window}${esc(t.windowOpen)}</div>` : ""}
+      ${presets}
+      ${r.day ? `<div class="daylbl">${esc(t.today)}</div><div class="day">
         <div><div class="k">${esc(t.avg)}</div><div class="v">${fmt(r.day.avg)}°</div></div>
         <div><div class="k">${esc(t.low)}</div><div class="v">${fmt(r.day.low)}°</div></div>
         <div><div class="k">${esc(t.high)}</div><div class="v">${fmt(r.day.high)}°</div></div></div>` : ""}
-      ${r.windowOpen ? `<div class="warn">${esc(t.windowOpen)}</div>` : ""}
-      ${this._sparkHtml(r.id)}
-      <div class="row">${presetChips || "<span></span>"}
-        ${r.modes.includes("off") && heatMode ? `<button class="power" data-act="mode" data-id="${esc(r.id)}"
-          data-mode="${isOff ? esc(heatMode) : "off"}">${esc(isOff ? t.turnOn : t.turnOff)}</button>` : ""}
+      ${this._sparkHtml(r.id, i)}
+    </div>`;
+  }
+
+  // The thermostat dial: the arc fills up to the target, the dot marks the room temperature.
+  _dialHtml(r, i, heating, canSet) {
+    const t = this.t;
+    const lo = Math.max(r.min, 10), hi = Math.min(r.max, 30);
+    const pos = (v) => ARC_START + ARC_SWEEP * Math.min(1, Math.max(0, (v - lo) / (hi - lo || 1)));
+    const C = 100, R = 84;
+    const fill = canSet ? arc(C, R, ARC_START, pos(r.target)) : "";
+    const knob = r.current !== null ? polar(C, R, pos(r.current)) : null;
+    const g = `g${i}`;
+    return `<div class="dialbox">
+      <svg class="dial" viewBox="0 0 200 200" aria-hidden="true">
+        <defs><linearGradient id="${g}" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="${heating ? "var(--heat)" : "var(--ok)"}"/>
+          <stop offset="1" stop-color="${heating ? "var(--heat2)" : "var(--ok)"}"/></linearGradient></defs>
+        <path class="track" d="${arc(C, R, ARC_START, ARC_START + ARC_SWEEP)}" fill="none" stroke-width="14" stroke-linecap="round"/>
+        ${fill ? `<path d="${fill}" fill="none" stroke="url(#${g})" stroke-width="14" stroke-linecap="round"
+          opacity="${heating ? 1 : 0.55}"/>` : ""}
+        ${knob ? `<circle class="knob" cx="${knob[0].toFixed(2)}" cy="${knob[1].toFixed(2)}" r="6.5"/>` : ""}
+      </svg>
+      <div class="center">
+        <div class="lab">${esc(t.now)}</div>
+        <div class="temp">${r.current === null ? "–" : `${fmt(r.current)}<sup>°</sup>`}</div>
+        ${canSet ? `<div class="set ${r.pending ? "pending" : ""}">${esc(r.pending ? t.saving : "")}${
+          r.pending ? " " : "→ "}${fmt(r.target)}°</div>` : ""}
+        ${r.humidity !== null ? `<div class="hum">${fmt(r.humidity, 0)} % ${esc(t.humidity)}</div>` : ""}
       </div>
     </div>`;
   }
@@ -313,30 +426,44 @@ class ThermoPanel extends HTMLElement {
     return span > 0 ? { avg: sum / span, low, high } : null;
   }
 
-  _sparkHtml(id) {
+  _sparkHtml(id, i) {
     const pts = this._history[id];
     if (!pts || pts.length < 2) return "";
-    const W = 300, H = 44, now = Date.now(), from = now - 24 * 3600 * 1000;
+    const W = 300, H = 56, now = Date.now(), from = now - 24 * 3600 * 1000;
     const vals = pts.flatMap((p) => [p[1], p[2]]).filter((v) => v !== null);
     if (!vals.length) return "";
     let lo = Math.min(...vals), hi = Math.max(...vals);
     if (hi - lo < 1) { const mid = (hi + lo) / 2; lo = mid - 0.5; hi = mid + 0.5; }
     const x = (time) => ((Math.max(time, from) - from) / (now - from)) * W;
-    const y = (v) => H - 3 - ((v - lo) / (hi - lo)) * (H - 6);
-    const path = (k) => {
-      let d = "", last = null;
-      for (const p of pts) {
-        if (p[k] === null) continue;
-        // Step line: hold the last value until the next change.
-        d += last === null ? `M${x(p[0]).toFixed(1)},${y(p[k]).toFixed(1)}`
-          : `H${x(p[0]).toFixed(1)}V${y(p[k]).toFixed(1)}`;
-        last = p[k];
-      }
-      return last === null ? "" : d + `H${W}`;
-    };
-    return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
-      <path class="s" d="${path(2)}"/><path class="t" d="${path(1)}"/></svg>
-      <div class="spark-k"><span>${esc(this.t.last24)}</span><span>${fmt(lo)}° – ${fmt(hi)}°</span></div>`;
+    const y = (v) => H - 4 - ((v - lo) / (hi - lo)) * (H - 8);
+    // Room temperature: a smooth curve through the readings.
+    const room = pts.filter((p) => p[1] !== null).map((p) => [x(p[0]), y(p[1])]);
+    if (room.length) room.push([W, room[room.length - 1][1]]);
+    let line = "";
+    room.forEach(([px, py], k) => {
+      if (!k) { line = `M${px.toFixed(1)},${py.toFixed(1)}`; return; }
+      const [qx, qy] = room[k - 1], mx = ((qx + px) / 2).toFixed(1);
+      line += `C${mx},${qy.toFixed(1)} ${mx},${py.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
+    });
+    const area = room.length ? `${line}L${W},${H}L${room[0][0].toFixed(1)},${H}Z` : "";
+    // Target: a step line, since it changes in jumps.
+    let target = "", last = null;
+    for (const p of pts) {
+      if (p[2] === null) continue;
+      target += last === null ? `M${x(p[0]).toFixed(1)},${y(p[2]).toFixed(1)}`
+        : `H${x(p[0]).toFixed(1)}V${y(p[2]).toFixed(1)}`;
+      last = p[2];
+    }
+    if (last !== null) target += `H${W}`;
+    const g = `a${i}`;
+    return `<div class="chart"><svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="var(--heat)" stop-opacity=".28"/>
+        <stop offset="1" stop-color="var(--heat)" stop-opacity="0"/></linearGradient></defs>
+      ${area ? `<path d="${area}" fill="url(#${g})"/>` : ""}
+      <path class="s" d="${target}" vector-effect="non-scaling-stroke"/>
+      <path class="t" d="${line}" vector-effect="non-scaling-stroke"/></svg>
+      <div class="spark-k"><span>${esc(this.t.last24)}</span><span>${fmt(lo)}° – ${fmt(hi)}°</span></div></div>`;
   }
 
   async _maybeLoadHistory() {

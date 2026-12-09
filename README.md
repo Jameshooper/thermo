@@ -17,6 +17,9 @@ web app for the phone.
   − / + control for the target (0.5° per tap, sent once you stop tapping), preset chips
   showing each preset's temperature (Eco 19°, Home 22°…), a window-open warning, a
   24-hour chart of room temperature against the target, and on / off.
+- Designed in the style of Apple's Home app: frosted-glass header, a round thermostat dial
+  per room (the arc fills to the target, the dot marks the room temperature), iOS-style
+  segmented controls for presets, and soft rounded cards.
 - Light and dark mode follow your Home Assistant theme. Finnish and English follow your
   Home Assistant language.
 
