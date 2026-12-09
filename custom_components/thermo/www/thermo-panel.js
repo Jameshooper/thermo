@@ -150,19 +150,10 @@ class ThermoPanel extends HTMLElement {
 
   _state(id) { return this._hass && this._hass.states[id]; }
 
+  // The card shows the thermostat's own name, as set in Home Assistant.
   _roomName(id, st) {
-    const ent = this._hass.entities && this._hass.entities[id];
-    const area = ent && ent.area_id && this._hass.areas && this._hass.areas[ent.area_id];
-    const own = st && st.attributes.friendly_name ? String(st.attributes.friendly_name).trim() : id;
-    // Prefer the area name when it is the only room thermostat in that area.
-    if (area) {
-      const same = this.climates.filter((c) => {
-        const e = this._hass.entities[c];
-        return e && e.area_id === ent.area_id;
-      });
-      if (same.length === 1) return area.name;
-    }
-    return own;
+    const name = st && st.attributes.friendly_name ? String(st.attributes.friendly_name).trim() : "";
+    return name || id;
   }
 
   _room(id) {

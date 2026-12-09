@@ -87,3 +87,8 @@ def test_daily_average_low_and_high_are_labelled_in_both_languages():
     for key in ("today: \"", "avg: \"", "low: \"", "high: \""):
         assert SCRIPT.count(key) == 2, key
     assert "_dailyStats(id" in SCRIPT
+
+
+def test_cards_use_the_thermostat_name_not_the_area():
+    assert "this._hass.areas" not in SCRIPT
+    assert "st.attributes.friendly_name" in SCRIPT
