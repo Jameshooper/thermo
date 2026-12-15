@@ -156,6 +156,30 @@ button { font: inherit; color: inherit; }
   .round:active, .power:active, .seg button:active { transform: scale(.92); }
   .dial path, .dial circle { transition: d .35s cubic-bezier(.2,.8,.2,1), cx .35s, cy .35s; }
 }
+
+/* Liquid glass: colour washes fixed behind the page give the frosted cards something to blur */
+:host { --glass: rgba(255,255,255,.55); --glass-hi: rgba(255,255,255,.7); --edge: rgba(255,255,255,.7);
+  --spec: rgba(255,255,255,.95); --gshadow: 0 10px 30px rgba(30,40,70,.12), 0 2px 6px rgba(30,40,70,.06); --orb: .5; }
+:host(.dark) { --glass: rgba(44,44,48,.5); --glass-hi: rgba(255,255,255,.1); --edge: rgba(255,255,255,.14);
+  --spec: rgba(255,255,255,.26); --gshadow: 0 10px 30px rgba(0,0,0,.45); --orb: .5; }
+:host::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--orb);
+  background: radial-gradient(45vmax 45vmax at 8% 4%, #ff9500 0%, transparent 70%),
+    radial-gradient(40vmax 40vmax at 95% 20%, #bf5af2 0%, transparent 70%),
+    radial-gradient(50vmax 50vmax at 30% 100%, #0a84ff 0%, transparent 70%),
+    radial-gradient(35vmax 35vmax at 100% 95%, #30d158 0%, transparent 70%); }
+.bar, .wrap { position: relative; z-index: 1; }
+.bar { position: sticky; background: color-mix(in srgb, var(--bg) 40%, transparent); }
+.stat, .room, .empty, .toast {
+  background: linear-gradient(160deg, var(--glass-hi), transparent 60%), var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--edge);
+  box-shadow: var(--gshadow), inset 0 1.5px 1px var(--spec), inset 0 -1px 2px rgba(255,255,255,.08); }
+.seg { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 1px 1px var(--spec); }
+.seg button.on { box-shadow: 0 2px 8px rgba(0,0,0,.16), inset 0 1px 1px var(--spec); }
+.day { box-shadow: inset 0 1px 1px var(--spec); }
+@media (prefers-reduced-transparency: reduce) {
+  .stat, .room, .empty, .toast { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 `;
 
 // Small line icons in the style of SF Symbols.
