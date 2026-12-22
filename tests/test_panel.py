@@ -124,3 +124,11 @@ def test_the_shared_style_is_the_agreed_copy():
 def test_no_second_menu_bar_inside_koti():
     script = (Path(panel.__file__).parent / "www" / "thermo-panel.js").read_text(encoding="utf-8")
     assert ":host([embedded]) .bar { display: none; }" in script
+
+
+def test_page_is_registered_as_soon_as_its_file_has_loaded():
+    """Home Assistant does not wait for a top-level await: a page not yet registered then stays blank."""
+    script = (Path(panel.__file__).parent / "www" / "thermo-panel.js").read_text(encoding="utf-8")
+    assert not [line for line in script.splitlines() if re.match(r"(?:(?:const|let|var|export)\b.*=\s*)?await\b", line)]
+    # the one background load, which tries again when the phone has no connection
+    assert "(async () => {\n  for (let n = 0; !HOME_CSS; n++) {" in script

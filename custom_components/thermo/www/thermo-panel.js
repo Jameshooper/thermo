@@ -39,10 +39,37 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 const num = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
 const fmt = (v, digits = 1) => (v === null ? "–" : v.toFixed(digits).replace(/\.0$/, ""));
 
-/* The look shared with Koti and the other home apps, loaded with this file's own ?v= suffix so
- * a new version reaches phones. */
-const HOME_CSS = await fetch(new URL(`./home.css${new URL(import.meta.url).search}`, import.meta.url))
-  .then((r) => { if (!r.ok) throw new Error(`home.css: ${r.status}`); return r.text(); });
+/* The look shared with Koti and the other home apps, loaded with this file's own ?v= suffix so a new version
+ * reaches phones. Never wait for them at the top of this file: Home Assistant opens the page as soon
+ * as the file has loaded, and a page that is not registered by then stays blank. */
+const local = (file, n) => new URL(`./${file}${new URL(import.meta.url).search || "?v="}${n ? `&try=${n}` : ""}`, import.meta.url);
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const waiting = new Set();
+let HOME_CSS = "";
+const wait = (page, text = "Loading…") => {
+  const note = document.createElement("p");
+  note.setAttribute("role", "status");
+  note.style.cssText = "margin:0;padding:40vh 24px 0;text-align:center;font:16px -apple-system,system-ui,sans-serif;color:var(--secondary-text-color,#777)";
+  note.textContent = text;
+  page.shadowRoot.replaceChildren(note);
+};
+(async () => {
+  for (let n = 0; !HOME_CSS; n++) {
+    try {
+      const css = await Promise.race([
+        fetch(local("home.css", n)),
+        pause(10000).then(() => { throw new Error("timeout"); }),
+      ]);
+      if (!css.ok) throw new Error(`home.css: ${css.status}`);
+      HOME_CSS = await css.text();
+    } catch (_) {  // a phone waking up often has no connection for a moment
+      if (n > 1) waiting.forEach((page) => wait(page, "No connection to Home Assistant. Trying again…"));
+      await pause(Math.min(500 * 2 ** n, 8000));
+    }
+  }
+  waiting.forEach((page) => { page.shadowRoot.replaceChildren(); if (page._hass) page.hass = page._hass; });
+  waiting.clear();
+})();
 
 const STYLE = `
 :host { --card: var(--k-glass); --solid: var(--k-card); --ink: var(--k-ink); --muted: var(--k-muted); --faint: var(--k-line);
@@ -192,6 +219,7 @@ class ThermoPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
+    if (!HOME_CSS) { waiting.add(this); wait(this); }
     this._cfg = {};
     this._pending = {};      // entity_id -> target typed in but not yet sent
     this._timers = {};
@@ -203,7 +231,12 @@ class ThermoPanel extends HTMLElement {
   }
 
   set panel(p) { this._cfg = (p && p.config) || {}; this._sig = ""; this._render(); }
-  set hass(h) { this._hass = h; this._render(); this._maybeLoadHistory(); }
+  set hass(h) {
+    this._hass = h;
+    if (!HOME_CSS) return;  // set again when the look has loaded
+    this._render();
+    this._maybeLoadHistory();
+  }
   set narrow(n) { this._narrow = !!n; this.toggleAttribute("narrow", this._narrow); }
 
   connectedCallback() {
@@ -265,7 +298,7 @@ class ThermoPanel extends HTMLElement {
   }
 
   _render() {
-    if (!this._hass) return;
+    if (!this._hass || !HOME_CSS) return;
     this.toggleAttribute("dark", !!(this._hass.themes && this._hass.themes.darkMode));
     const ids = this.climates;
     const watched = [...ids, this._cfg.outdoor, this._cfg.price].filter(Boolean);
