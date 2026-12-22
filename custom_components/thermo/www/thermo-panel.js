@@ -39,44 +39,33 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
 const num = (v) => (v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v));
 const fmt = (v, digits = 1) => (v === null ? "–" : v.toFixed(digits).replace(/\.0$/, ""));
 
+/* The look shared with Koti and the other home apps, loaded with this file's own ?v= suffix so
+ * a new version reaches phones. */
+const HOME_CSS = await fetch(new URL(`./home.css${new URL(import.meta.url).search}`, import.meta.url))
+  .then((r) => { if (!r.ok) throw new Error(`home.css: ${r.status}`); return r.text(); });
+
 const STYLE = `
-:host {
-  /* Apple system colours (iOS light / dark). */
-  --bg: #f2f2f7; --card: rgba(255,255,255,.82); --solid: #ffffff; --ink: #000000;
-  --muted: rgba(60,60,67,.6); --faint: rgba(60,60,67,.18); --fill: rgba(118,118,128,.12);
-  --thumb: #ffffff; --heat: #ff9500; --heat2: #ff5e3a; --ok: #34c759; --warn: #ff9f0a; --blue: #007aff;
-  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.06);
-  --bar: rgba(242,242,247,.72);
-  display: block; min-height: 100vh; background: var(--bg); color: var(--ink);
-  font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter",
-    "Segoe UI", system-ui, sans-serif;
-  letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
-}
-:host(.dark) {
-  --bg: #000000; --card: rgba(28,28,30,.86); --solid: #1c1c1e; --ink: #ffffff;
-  --muted: rgba(235,235,245,.6); --faint: rgba(84,84,88,.6); --fill: rgba(118,118,128,.24);
-  --thumb: #636366; --heat: #ff9f0a; --heat2: #ff6b3d; --ok: #30d158; --warn: #ffd60a; --blue: #0a84ff;
-  --shadow: none; --bar: rgba(0,0,0,.6);
-}
+:host { --card: var(--k-glass); --solid: var(--k-card); --ink: var(--k-ink); --muted: var(--k-muted); --faint: var(--k-line);
+  --fill: var(--k-fill); --thumb: color-mix(in srgb, var(--k-card) 75%, transparent); --heat: var(--k-heat); --heat2: var(--k-price);
+  --ok: var(--k-green); --warn: var(--k-warn); --blue: var(--k-blue); --shadow: none; }
 * { box-sizing: border-box; }
 button { font: inherit; color: inherit; }
 .bar { position: sticky; top: 0; z-index: 5; height: calc(52px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 16px 0; display: flex; align-items: center;
-  background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
   border-bottom: .5px solid transparent; }
 .bar .mini { flex: 1; text-align: center; font-weight: 600; opacity: 0; transition: opacity .2s; }
 :host(.scrolled) .bar { border-bottom-color: var(--faint); }
 :host(.scrolled) .bar .mini { opacity: 1; }
-.menu { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent;
+.menu { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent;
   color: var(--blue); cursor: pointer; display: none; place-items: center; padding: 0; }
 .menu svg { width: 22px; height: 22px; }
-:host(.narrow) .menu { display: grid; }
+:host([narrow]) .menu { display: grid; }
 .wrap { max-width: 1100px; margin: 0 auto; padding: 0 20px calc(40px + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: 22px; }
-.hero h1 { font-size: 34px; line-height: 41px; font-weight: 700; letter-spacing: -0.03em; margin: 2px 0 0; }
 .hero .sub { color: var(--muted); font-size: 15px; margin-top: 2px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.stat { background: var(--card); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow);
+.stat { background: var(--card); border-radius: var(--k-radius); padding: 14px 16px; box-shadow: var(--shadow);
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); display: flex; flex-direction: column; gap: 6px; }
 .stat .k { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .stat .k svg { width: 16px; height: 16px; }
@@ -88,15 +77,15 @@ button { font: inherit; color: inherit; }
   scrollbar-width: none; }
 .seg::-webkit-scrollbar { display: none; }
 .seg button { flex: 1 0 auto; border: 0; background: transparent; border-radius: 8px; padding: 7px 14px;
-  font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; min-height: 34px; line-height: 1.1; }
-.seg button small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap; min-height: 44px; line-height: 1.1; }
+.seg button small { display: block; font-size: 12px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
 .seg button.on { background: var(--thumb); font-weight: 600;
   box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
 .seg button:disabled { opacity: .4; cursor: default; }
 .seg.big { max-width: 560px; }
 .seg.big button { padding: 9px 16px; font-size: 15px; }
 .rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-.room { position: relative; background: var(--card); border-radius: 26px; padding: 18px; box-shadow: var(--shadow);
+.room { position: relative; background: var(--card); border-radius: var(--k-radius); padding: 18px; box-shadow: var(--shadow);
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
   display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: hidden; }
 .room.heating::before { content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -110,7 +99,7 @@ button { font: inherit; color: inherit; }
 .status.heating { color: var(--heat); } .status.heating .dot { background: var(--heat);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--heat) 22%, transparent); }
 .status.idle .dot { background: var(--ok); }
-.power { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
+.power { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; padding: 0;
   display: grid; place-items: center; background: var(--fill); color: var(--muted); }
 .power.on { background: var(--heat); color: #fff; }
 .power svg { width: 18px; height: 18px; }
@@ -146,7 +135,7 @@ button { font: inherit; color: inherit; }
 .spark .s { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 4; stroke-linecap: round; }
 .spark-k { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .empty { background: var(--card); border-radius: 20px; padding: 28px; color: var(--muted); text-align: center; box-shadow: var(--shadow); }
-.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom) + var(--k-nav, 0px)); transform: translateX(-50%);
   background: var(--card); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
   color: var(--ink); padding: 12px 18px; border-radius: 999px; font-size: 15px; font-weight: 500; max-width: 90vw;
   box-shadow: 0 10px 40px rgba(0,0,0,.2); }
@@ -157,26 +146,19 @@ button { font: inherit; color: inherit; }
   .dial path, .dial circle { transition: d .35s cubic-bezier(.2,.8,.2,1), cx .35s, cy .35s; }
 }
 
-/* Liquid glass: colour washes fixed behind the page give the frosted cards something to blur */
-:host { --glass: rgba(255,255,255,.55); --glass-hi: rgba(255,255,255,.7); --edge: rgba(255,255,255,.7);
-  --spec: rgba(255,255,255,.95); --gshadow: 0 10px 30px rgba(30,40,70,.12), 0 2px 6px rgba(30,40,70,.06); --orb: .5; }
-:host(.dark) { --glass: rgba(44,44,48,.5); --glass-hi: rgba(255,255,255,.1); --edge: rgba(255,255,255,.14);
-  --spec: rgba(255,255,255,.26); --gshadow: 0 10px 30px rgba(0,0,0,.45); --orb: .5; }
-:host::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--orb);
-  background: radial-gradient(45vmax 45vmax at 8% 4%, #ff9500 0%, transparent 70%),
-    radial-gradient(40vmax 40vmax at 95% 20%, #bf5af2 0%, transparent 70%),
-    radial-gradient(50vmax 50vmax at 30% 100%, #0a84ff 0%, transparent 70%),
-    radial-gradient(35vmax 35vmax at 100% 95%, #30d158 0%, transparent 70%); }
 .bar, .wrap { position: relative; z-index: 1; }
-.bar { position: sticky; background: color-mix(in srgb, var(--bg) 40%, transparent); }
+.bar { position: sticky; background: color-mix(in srgb, var(--k-bg) 40%, transparent); }
+/* Koti draws its own bar above this page */
+:host([embedded]) .bar { display: none; }
+:host([embedded]) .wrap { padding-top: 16px; }
 .stat, .room, .empty, .toast {
-  background: linear-gradient(160deg, var(--glass-hi), transparent 60%), var(--glass);
+  background: linear-gradient(160deg, var(--k-glass-hi), transparent 60%), var(--k-glass);
   -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
-  border: 1px solid var(--edge);
-  box-shadow: var(--gshadow), inset 0 1.5px 1px var(--spec), inset 0 -1px 2px rgba(255,255,255,.08); }
-.seg { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 1px 1px var(--spec); }
-.seg button.on { box-shadow: 0 2px 8px rgba(0,0,0,.16), inset 0 1px 1px var(--spec); }
-.day { box-shadow: inset 0 1px 1px var(--spec); }
+  border: 1px solid var(--k-edge);
+  box-shadow: var(--k-glass-shadow), inset 0 1.5px 1px var(--k-spec), inset 0 -1px 2px rgba(255,255,255,.08); }
+.seg { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: inset 0 1px 1px var(--k-spec); }
+.seg button.on { box-shadow: 0 2px 8px rgba(0,0,0,.16), inset 0 1px 1px var(--k-spec); }
+.day { box-shadow: inset 0 1px 1px var(--k-spec); }
 @media (prefers-reduced-transparency: reduce) {
   .stat, .room, .empty, .toast { background: var(--solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
@@ -222,7 +204,7 @@ class ThermoPanel extends HTMLElement {
 
   set panel(p) { this._cfg = (p && p.config) || {}; this._sig = ""; this._render(); }
   set hass(h) { this._hass = h; this._render(); this._maybeLoadHistory(); }
-  set narrow(n) { this._narrow = !!n; this.classList.toggle("narrow", this._narrow); }
+  set narrow(n) { this._narrow = !!n; this.toggleAttribute("narrow", this._narrow); }
 
   connectedCallback() {
     this._tick = setInterval(() => this._maybeLoadHistory(), 60 * 1000);
@@ -284,7 +266,7 @@ class ThermoPanel extends HTMLElement {
 
   _render() {
     if (!this._hass) return;
-    this.classList.toggle("dark", !!(this._hass.themes && this._hass.themes.darkMode));
+    this.toggleAttribute("dark", !!(this._hass.themes && this._hass.themes.darkMode));
     const ids = this.climates;
     const watched = [...ids, this._cfg.outdoor, this._cfg.price].filter(Boolean);
     const sig = JSON.stringify([
@@ -312,15 +294,15 @@ class ThermoPanel extends HTMLElement {
     common.sort((x, y) => rank(x) - rank(y));
 
     const sub = live.length ? (heatingCount ? t.heatingRooms(heatingCount, live.length) : t.allIdle) : "";
-    this.shadowRoot.innerHTML = `<style>${STYLE}</style>
+    this.shadowRoot.innerHTML = `<style>${HOME_CSS}${STYLE}</style>
       <div class="bar">
         <button class="menu" data-act="menu" aria-label="Menu">${ICON.menu}</button>
         <div class="mini">${esc(t.title)}</div>
-        <span style="width:36px"></span>
+        <span style="width:44px"></span>
       </div>
       <div class="wrap">
         <div class="hero">
-          <h1>${esc(t.title)}</h1>
+          <h1 class="k-title">${esc(t.title)}</h1>
           <div class="sub">${esc(sub)}</div>
         </div>
         <div class="stats">
@@ -341,7 +323,7 @@ class ThermoPanel extends HTMLElement {
           <div class="rooms">${rooms.map((r, i) => this._roomHtml(r, i)).join("")}</div>`
           : `<div class="empty">${esc(t.noRooms)}</div>`}
       </div>
-      ${this._toast ? `<div class="toast">${esc(this._toast)}</div>` : ""}`;
+      ${this._toast ? `<div class="toast" role="status">${esc(this._toast)}</div>` : ""}`;
     this._onScroll();
   }
 
@@ -383,10 +365,10 @@ class ThermoPanel extends HTMLElement {
       </div>
       <div class="control">
         ${canSet ? `<button class="round" data-act="down" data-id="${esc(r.id)}" ${r.target <= r.min ? "disabled" : ""}
-          aria-label="−">${ICON.minus}</button>` : "<span></span>"}
+          aria-label="${esc(r.name)}: −${r.step}°">${ICON.minus}</button>` : "<span></span>"}
         ${this._dialHtml(r, i, heating, canSet)}
         ${canSet ? `<button class="round" data-act="up" data-id="${esc(r.id)}" ${r.target >= r.max ? "disabled" : ""}
-          aria-label="+">${ICON.plus}</button>` : "<span></span>"}
+          aria-label="${esc(r.name)}: +${r.step}°">${ICON.plus}</button>` : "<span></span>"}
       </div>
       ${r.windowOpen ? `<div class="warn">${ICON.window}${esc(t.windowOpen)}</div>` : ""}
       ${presets}

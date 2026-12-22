@@ -1,6 +1,7 @@
 """The sidebar page: what it is given, what it may call, and when it is shown."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -26,19 +27,19 @@ async def test_panel_is_added_with_only_the_chosen_rooms(hass, house, entry, fro
     assert kwargs["webcomponent_name"] == "thermo-panel"
     assert kwargs["module_url"].startswith("/thermo_static/thermo-panel.js?v=")
     assert kwargs["require_admin"] is False
-    assert kwargs["config"] == {"climates": ["climate.amy", "climate.downstairs"]}
+    assert kwargs["config"] == {"climates": ["climate.bedroom", "climate.downstairs"]}
     hass.http.async_register_static_paths.assert_awaited_once()
 
 
 async def test_bad_ids_are_dropped(hass, house, entry, frontend):
     add, _ = frontend
     hass.config_entries.async_update_entry(entry, options={
-        CONF_CLIMATES: ["climate.amy", "switch.boiler", "climate.amy", "climate.x;y"],
+        CONF_CLIMATES: ["climate.bedroom", "switch.boiler", "climate.bedroom", "climate.x;y"],
         CONF_OUTDOOR: "sensor.outdoor",
         CONF_PRICE: "climate.not_a_sensor",
     })
     await setup(hass, entry)
-    assert add.await_args.kwargs["config"] == {"climates": ["climate.amy"], "outdoor": "sensor.outdoor"}
+    assert add.await_args.kwargs["config"] == {"climates": ["climate.bedroom"], "outdoor": "sensor.outdoor"}
 
 
 async def test_works_without_the_front_end(hass, house, entry):
@@ -112,3 +113,14 @@ def test_launcher_only_acts_in_the_marked_home_screen_app():
     assert 'getItem("thermo-app") === "1"' in launcher
     assert "if (!standalone || !marked) return;" in launcher
     assert "auth_callback" in launcher
+
+
+def test_the_shared_style_is_the_agreed_copy():
+    """home.css comes from the koti repo: change it there first, then here with its checksum."""
+    style = (Path(panel.__file__).parent / "www" / "home.css").read_bytes()
+    assert hashlib.sha256(style).hexdigest() == "34938ac61c3ca35154151a8bdaf5f1ec7c86387cfbc06828973e93fff4cc8a4b"
+
+
+def test_no_second_menu_bar_inside_koti():
+    script = (Path(panel.__file__).parent / "www" / "thermo-panel.js").read_text(encoding="utf-8")
+    assert ":host([embedded]) .bar { display: none; }" in script
