@@ -32,18 +32,14 @@ it can call only `climate.*` services on those thermostats.
 ## Install
 
 1. In HACS, open *Custom repositories* and add `https://github.com/Jameshooper/thermo` as an
-   *Integration*. (The repository is private, so HACS needs a GitHub token with access to
-   it, or you can make the repository public.) Install **Thermo house heating** and restart
+   *Integration*. Install **Thermo house heating** and restart
    Home Assistant.
    *Without HACS:* copy `custom_components/thermo` into `/config/custom_components/` and
    restart.
 2. Go to *Settings › Devices & services › Add integration › Thermo house heating*.
 3. Choose the rooms. The form suggests every thermostat that reports a room temperature,
    **except** radiator valves that a room thermostat (Better Thermostat) already drives.
-   Setting those valves directly fights the room thermostat. For this house that means:
-   - `climate.alex_s_room_alexs_2` (Alex's Room)
-   - `climate.amy_s_room_amys_room_2` (Amy's Room)
-   - `climate.living_room_downstairs_living_area` (Downstairs living area: living room and kitchen valves)
+   Setting those valves directly fights the room thermostat.
 4. Optionally choose `sensor.netatmo_outdoor_temperature` for outside and a Nord Pool price
    sensor for price.
 
@@ -54,6 +50,12 @@ it can call only `climate.*` services on those thermostats.
 
 Open `https://<your-home-assistant>/thermo_static/app.html` in Safari, tap **Share › Add to
 Home Screen**. The **Heating** icon then opens straight to the page.
+
+## Look
+
+The page shares its look with Koti and the other home apps through `www/home.css`, and follows
+Home Assistant's light or dark mode. Inside Koti it leaves out its own menu bar. Change
+`home.css` in the koti repo first, then copy it here and update the checksum in the tests.
 
 ## Development
 

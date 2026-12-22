@@ -17,13 +17,13 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 @pytest.fixture
 def house(hass):
     """Two room thermostats that drive three valves, plus an IR remote with no temperature reading."""
-    hass.states.async_set("climate.valve_amy", "heat", {"temperature": 5, "current_temperature": 20.8})
+    hass.states.async_set("climate.valve_bedroom", "heat", {"temperature": 5, "current_temperature": 20.8})
     hass.states.async_set("climate.valve_living", "heat", {"temperature": 16})
     hass.states.async_set("climate.valve_kitchen", "heat", {"temperature": 15.5})
     hass.states.async_set(
-        "climate.amy", "heat",
+        "climate.bedroom", "heat",
         {"temperature": 19, "current_temperature": 21.5, "preset_mode": "eco", "preset_modes": ["none", "eco", "home", "boost"],
-         "calibrator_health": {"climate.valve_amy": "healthy"}},
+         "calibrator_health": {"climate.valve_bedroom": "healthy"}},
     )
     hass.states.async_set(
         "climate.downstairs", "heat",
@@ -42,7 +42,7 @@ def house(hass):
 def entry(hass):
     e = MockConfigEntry(
         domain=DOMAIN, title="House heating", data={},
-        options={CONF_CLIMATES: ["climate.amy", "climate.downstairs"]},
+        options={CONF_CLIMATES: ["climate.bedroom", "climate.downstairs"]},
     )
     e.add_to_hass(hass)
     return e
